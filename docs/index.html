@@ -120,11 +120,121 @@
     80%  { color: #a78bfa; }
     100% { color: #ff5f6d; }
   }
+
+  .sheep {
+    position: fixed;
+    z-index: 9999;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .sheep.dragging {
+    cursor: grabbing;
+  }
+
+  .sheep-body {
+    display: inline-block;
+    font-size: 2.75rem;
+    line-height: 1;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+  }
+
+  .sheep.walking .sheep-body {
+    animation: sheepBob 0.4s ease-in-out infinite;
+  }
+
+  @keyframes sheepBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
 </style>
 </head>
 <body>
   <main>
     <h1><span class="ai">ai</span>bin.tech</h1>
   </main>
+
+  <script>
+    (function () {
+      var MAX_SHEEP = 100;
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var sheepCount = 0;
+
+      function spawnSheep() {
+        if (sheepCount >= MAX_SHEEP) return;
+        sheepCount++;
+
+        var sheep = document.createElement('div');
+        sheep.className = 'sheep' + (reduceMotion ? '' : ' walking');
+        sheep.setAttribute('aria-hidden', 'true');
+        sheep.innerHTML = '<span class="sheep-body">🐑</span>';
+        document.body.appendChild(sheep);
+
+        var x = Math.random() * (window.innerWidth - 60);
+        var y = Math.random() * (window.innerHeight - 60);
+        var direction = Math.random() < 0.5 ? 1 : -1;
+        var speed = 0.4 + Math.random() * 0.6;
+        var dragging = false;
+        var offsetX = 0;
+        var offsetY = 0;
+
+        function setFlip() {
+          // The 🐑 glyph faces left by default, so moving right (direction 1) needs a flip.
+          sheep.style.transform = 'scaleX(' + -direction + ')';
+        }
+
+        function place() {
+          sheep.style.left = x + 'px';
+          sheep.style.top = y + 'px';
+        }
+
+        function walk() {
+          if (!dragging && !reduceMotion) {
+            x += direction * speed;
+            var maxX = window.innerWidth - sheep.offsetWidth;
+            if (x <= 0) { x = 0; direction = 1; setFlip(); }
+            if (x >= maxX) { x = maxX; direction = -1; setFlip(); }
+            place();
+          }
+          requestAnimationFrame(walk);
+        }
+
+        setFlip();
+        place();
+        requestAnimationFrame(walk);
+
+        sheep.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          sheep.classList.add('dragging');
+          sheep.setPointerCapture(e.pointerId);
+          var rect = sheep.getBoundingClientRect();
+          offsetX = e.clientX - rect.left;
+          offsetY = e.clientY - rect.top;
+        });
+
+        sheep.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          x = e.clientX - offsetX;
+          y = e.clientY - offsetY;
+          place();
+        });
+
+        function release() {
+          dragging = false;
+          sheep.classList.remove('dragging');
+        }
+        sheep.addEventListener('pointerup', release);
+        sheep.addEventListener('pointercancel', release);
+      }
+
+      document.addEventListener('click', function (e) {
+        if (e.target.closest('.sheep')) return;
+        spawnSheep();
+      });
+
+      setInterval(spawnSheep, 5000);
+    })();
+  </script>
 </body>
 </html>
