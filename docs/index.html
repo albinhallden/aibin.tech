@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>aibin.tech — AI Tools & Projects Hub</title>
+<title>aibin.tech — AI Tools &amp; Projects Hub</title>
 <meta name="description" content="aibin.tech is a hub for AI tools and projects.">
 <meta name="robots" content="index, follow">
 <meta name="author" content="aibin.tech">
@@ -22,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="aibin.tech">
 <meta property="og:url" content="https://aibin.tech/">
-<meta property="og:title" content="aibin.tech — AI Tools & Projects Hub">
+<meta property="og:title" content="aibin.tech — AI Tools &amp; Projects Hub">
 <meta property="og:description" content="aibin.tech is a hub for AI tools and projects.">
 <meta property="og:image" content="https://aibin.tech/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
 <meta property="og:locale" content="en_US">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="aibin.tech — AI Tools & Projects Hub">
+<meta name="twitter:title" content="aibin.tech — AI Tools &amp; Projects Hub">
 <meta name="twitter:description" content="aibin.tech is a hub for AI tools and projects.">
 <meta name="twitter:image" content="https://aibin.tech/assets/og-image.png">
 
@@ -48,12 +48,14 @@
   :root {
     --bg: #e0e0e0;
     --text: #1a1a1a;
+    --ai-static: #c81e3a;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #2b2b2b;
       --text: #f0f0f0;
+      --ai-static: #ff5f6d;
     }
   }
 
@@ -83,10 +85,34 @@
   }
 
   .ai {
-    animation: colorShift 6s ease-in-out infinite;
+    animation: colorShiftLight 6s ease-in-out infinite;
   }
 
-  @keyframes colorShift {
+  @media (prefers-color-scheme: dark) {
+    .ai {
+      animation-name: colorShiftDark;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai {
+      animation: none;
+      color: var(--ai-static);
+    }
+  }
+
+  /* Tuned for >=3:1 contrast against the light --bg (#e0e0e0). */
+  @keyframes colorShiftLight {
+    0%   { color: #c81e3a; }
+    20%  { color: #b45309; }
+    40%  { color: #15803d; }
+    60%  { color: #1d4ed8; }
+    80%  { color: #6d28d9; }
+    100% { color: #c81e3a; }
+  }
+
+  /* Vibrant palette reads fine against the dark --bg (#2b2b2b). */
+  @keyframes colorShiftDark {
     0%   { color: #ff5f6d; }
     20%  { color: #ffc371; }
     40%  { color: #4ade80; }
@@ -97,6 +123,8 @@
 </style>
 </head>
 <body>
-  <h1><span class="ai">ai</span>bin.tech</h1>
+  <main>
+    <h1><span class="ai">ai</span>bin.tech</h1>
+  </main>
 </body>
 </html>
