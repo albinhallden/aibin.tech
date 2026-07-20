@@ -13,7 +13,13 @@ Static landing page for aibin.tech.
 
 ## Development
 
-Just open `docs/index.html` in a browser.
+Just open `docs/index.html` in a browser, or run a local server:
+
+```
+npx serve docs -l 3000
+```
+
+then visit `http://localhost:3000`. This is also wired up as the `dev` launch config in `.claude/launch.json`.
 
 ## Deployment
 
