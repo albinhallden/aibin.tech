@@ -1,0 +1,13 @@
+{
+  "name": "aibin.tech",
+  "short_name": "aibin",
+  "description": "aibin.tech is a hub for AI tools and projects.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e0e0e0",
+  "theme_color": "#e0e0e0",
+  "icons": [
+    { "src": "assets/favicon-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
