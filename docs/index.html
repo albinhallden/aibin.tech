@@ -174,7 +174,21 @@
         }
       }
       computePlatforms();
-      window.addEventListener('resize', computePlatforms);
+
+      function handleResize() {
+        computePlatforms();
+        for (var i = 0; i < sheepList.length; i++) {
+          var s = sheepList[i];
+          if (s.dragging) continue;
+          // Snap instantly rather than replaying a fall: the viewport may have
+          // shrunk, putting the new ground *above* a sheep's stale position, which
+          // a downward-only fall search would never resolve.
+          s.x = Math.min(Math.max(s.x, 0), window.innerWidth - s.width);
+          land(s, findLandingBelow(s.x + s.width / 2, -Infinity) || platforms[0]);
+          place(s);
+        }
+      }
+      window.addEventListener('resize', handleResize);
 
       function findLandingBelow(footX, fromBottom) {
         var landing = null;
