@@ -157,83 +157,204 @@
 
   <script>
     (function () {
-      var MAX_SHEEP = 100;
+      var MAX_SHEEP = 12;
+      var GRAVITY = 0.6;
+      var MAX_FALL_SPEED = 16;
       var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var sheepCount = 0;
 
-      function spawnSheep() {
-        if (sheepCount >= MAX_SHEEP) return;
-        sheepCount++;
+      var sheepList = [];
+      var platforms = [];
 
-        var sheep = document.createElement('div');
-        sheep.className = 'sheep' + (reduceMotion ? '' : ' walking');
-        sheep.setAttribute('aria-hidden', 'true');
-        sheep.innerHTML = '<span class="sheep-body">🐑</span>';
-        document.body.appendChild(sheep);
-
-        var x = Math.random() * (window.innerWidth - 60);
-        var y = Math.random() * (window.innerHeight - 60);
-        var direction = Math.random() < 0.5 ? 1 : -1;
-        var speed = 0.4 + Math.random() * 0.6;
-        var dragging = false;
-        var offsetX = 0;
-        var offsetY = 0;
-
-        function setFlip() {
-          // The 🐑 glyph faces left by default, so moving right (direction 1) needs a flip.
-          sheep.style.transform = 'scaleX(' + -direction + ')';
+      function computePlatforms() {
+        platforms = [{ left: -Infinity, right: Infinity, y: window.innerHeight, ground: true }];
+        var box = document.querySelector('main');
+        if (box) {
+          var r = box.getBoundingClientRect();
+          platforms.push({ left: r.left, right: r.right, y: r.top });
         }
+      }
+      computePlatforms();
+      window.addEventListener('resize', computePlatforms);
 
-        function place() {
-          sheep.style.left = x + 'px';
-          sheep.style.top = y + 'px';
-        }
-
-        function walk() {
-          if (!dragging && !reduceMotion) {
-            x += direction * speed;
-            var maxX = window.innerWidth - sheep.offsetWidth;
-            if (x <= 0) { x = 0; direction = 1; setFlip(); }
-            if (x >= maxX) { x = maxX; direction = -1; setFlip(); }
-            place();
+      function findLandingBelow(footX, fromBottom) {
+        var landing = null;
+        for (var i = 0; i < platforms.length; i++) {
+          var p = platforms[i];
+          if (footX >= p.left && footX <= p.right && p.y >= fromBottom) {
+            if (!landing || p.y < landing.y) landing = p;
           }
-          requestAnimationFrame(walk);
         }
+        return landing;
+      }
 
-        setFlip();
-        place();
-        requestAnimationFrame(walk);
+      function setFlip(s) {
+        // The 🐑 glyph faces left by default, so moving right (direction 1) needs a flip.
+        s.el.style.transform = 'scaleX(' + -s.direction + ')';
+      }
 
-        sheep.addEventListener('pointerdown', function (e) {
-          dragging = true;
-          sheep.classList.add('dragging');
-          sheep.setPointerCapture(e.pointerId);
-          var rect = sheep.getBoundingClientRect();
-          offsetX = e.clientX - rect.left;
-          offsetY = e.clientY - rect.top;
+      function place(s) {
+        s.el.style.left = s.x + 'px';
+        s.el.style.top = s.y + 'px';
+        s.el.classList.toggle('walking', !reduceMotion && s.state === 'walking');
+      }
+
+      function land(s, platform) {
+        s.y = platform.y - s.height;
+        s.vy = 0;
+        s.platform = platform;
+        s.state = 'walking';
+      }
+
+      function stepFall(s) {
+        var footX = s.x + s.width / 2;
+        var curBottom = s.y + s.height;
+        var nextBottom = curBottom + s.vy;
+        var landing = findLandingBelow(footX, curBottom);
+        if (landing && landing.y <= nextBottom) {
+          land(s, landing);
+        } else {
+          s.y += s.vy;
+          s.vy = Math.min(s.vy + GRAVITY, MAX_FALL_SPEED);
+        }
+      }
+
+      function resolveCollisions() {
+        for (var i = 0; i < sheepList.length; i++) {
+          var a = sheepList[i];
+          if (a.dragging || a.state !== 'walking') continue;
+          for (var j = i + 1; j < sheepList.length; j++) {
+            var b = sheepList[j];
+            if (b.dragging || b.state !== 'walking' || b.platform !== a.platform) continue;
+            var halfA = a.width / 2;
+            var halfB = b.width / 2;
+            var acx = a.x + halfA;
+            var bcx = b.x + halfB;
+            var overlap = halfA + halfB - Math.abs(acx - bcx);
+            if (overlap > 0) {
+              var push = overlap / 2 + 0.5;
+              if (acx <= bcx) {
+                a.x -= push; b.x += push;
+                a.direction = -1; b.direction = 1;
+              } else {
+                a.x += push; b.x -= push;
+                a.direction = 1; b.direction = -1;
+              }
+              setFlip(a);
+              setFlip(b);
+            }
+          }
+        }
+      }
+
+      function tick() {
+        if (!reduceMotion) {
+          for (var i = 0; i < sheepList.length; i++) {
+            var s = sheepList[i];
+            if (s.dragging) continue;
+
+            if (s.state === 'falling') {
+              stepFall(s);
+            } else {
+              s.x += s.direction * s.speed;
+              var p = s.platform;
+              if (p.ground) {
+                var maxX = window.innerWidth - s.width;
+                if (s.x <= 0) { s.x = 0; s.direction = 1; setFlip(s); }
+                else if (s.x >= maxX) { s.x = maxX; s.direction = -1; setFlip(s); }
+              } else {
+                var footX = s.x + s.width / 2;
+                if (footX < p.left || footX > p.right) {
+                  if (Math.random() < 0.3) {
+                    s.state = 'falling';
+                    s.vy = 0;
+                  } else {
+                    s.direction *= -1;
+                    setFlip(s);
+                    s.x = Math.min(Math.max(s.x, p.left - s.width / 2), p.right - s.width / 2);
+                  }
+                }
+              }
+            }
+            place(s);
+          }
+          resolveCollisions();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      function spawnSheep(startX, startY) {
+        if (sheepList.length >= MAX_SHEEP) return;
+
+        var el = document.createElement('div');
+        el.className = 'sheep';
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = '<span class="sheep-body">🐑</span>';
+        document.body.appendChild(el);
+
+        var width = el.offsetWidth;
+        var height = el.offsetHeight;
+        var x = startX === undefined ? Math.random() * (window.innerWidth - width) : startX - width / 2;
+        x = Math.min(Math.max(x, 0), window.innerWidth - width);
+
+        var s = {
+          el: el,
+          x: x,
+          y: startY === undefined ? 0 : startY,
+          vy: 0,
+          width: width,
+          height: height,
+          direction: Math.random() < 0.5 ? 1 : -1,
+          speed: 0.4 + Math.random() * 0.6,
+          state: 'falling',
+          platform: null,
+          dragging: false,
+          offsetX: 0,
+          offsetY: 0
+        };
+
+        setFlip(s);
+        if (reduceMotion) {
+          land(s, findLandingBelow(s.x + width / 2, s.y + height) || platforms[0]);
+        }
+        place(s);
+        sheepList.push(s);
+
+        el.addEventListener('pointerdown', function (e) {
+          s.dragging = true;
+          el.classList.add('dragging');
+          el.setPointerCapture(e.pointerId);
+          var rect = el.getBoundingClientRect();
+          s.offsetX = e.clientX - rect.left;
+          s.offsetY = e.clientY - rect.top;
         });
 
-        sheep.addEventListener('pointermove', function (e) {
-          if (!dragging) return;
-          x = e.clientX - offsetX;
-          y = e.clientY - offsetY;
-          place();
+        el.addEventListener('pointermove', function (e) {
+          if (!s.dragging) return;
+          s.x = e.clientX - s.offsetX;
+          s.y = e.clientY - s.offsetY;
+          place(s);
         });
 
         function release() {
-          dragging = false;
-          sheep.classList.remove('dragging');
+          if (!s.dragging) return;
+          s.dragging = false;
+          el.classList.remove('dragging');
+          s.vy = 0;
+          if (reduceMotion) {
+            land(s, findLandingBelow(s.x + s.width / 2, s.y + s.height) || platforms[0]);
+            place(s);
+          } else {
+            s.state = 'falling';
+          }
         }
-        sheep.addEventListener('pointerup', release);
-        sheep.addEventListener('pointercancel', release);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
       }
 
-      document.addEventListener('click', function (e) {
-        if (e.target.closest('.sheep')) return;
+      setInterval(function () {
         spawnSheep();
-      });
-
-      setInterval(spawnSheep, 5000);
+      }, 5000);
     })();
   </script>
 </body>
