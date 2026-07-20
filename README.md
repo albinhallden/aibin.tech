@@ -4,20 +4,22 @@ Static landing page for aibin.tech.
 
 ## Structure
 
-- `src/index.html` — the entire site: a centered, animated "ai/bin.tech" heading. Pure HTML/CSS, no build tools, no dependencies. Includes full SEO/meta tags (description, canonical, Open Graph, Twitter card, JSON-LD).
-- `src/robots.txt` — crawler rules, points to the sitemap.
-- `src/sitemap.xml` — sitemap listing the single page.
-- `src/site.webmanifest` — PWA-style manifest (name, icons, theme color).
-- `src/favicon.ico` — legacy favicon.
-- `src/assets/` — favicon PNGs (16/32/180/512) and `og-image.png` (1200x630 social preview), all generated from the same robot-emoji design.
+- `docs/index.html` — the entire site: a centered, animated "ai/bin.tech" heading. Pure HTML/CSS, no build tools, no dependencies. Includes full SEO/meta tags (description, canonical, Open Graph, Twitter card, JSON-LD).
+- `docs/robots.txt` — crawler rules, points to the sitemap.
+- `docs/sitemap.xml` — sitemap listing the single page.
+- `docs/site.webmanifest` — PWA-style manifest (name, icons, theme color).
+- `docs/favicon.ico` — legacy favicon.
+- `docs/assets/` — favicon PNGs (16/32/180/512) and `og-image.png` (1200x630 social preview), all generated from the same robot-emoji design.
 
 ## Development
 
-Just open `src/index.html` in a browser.
+Just open `docs/index.html` in a browser.
 
 ## Deployment
 
-Upload the **contents** of `src/` (not the folder itself) to the root of your static host, so `index.html`, `robots.txt`, `sitemap.xml`, etc. all live at `https://aibin.tech/`.
+Upload the **contents** of `docs/` (not the folder itself) to the root of your static host, so `index.html`, `robots.txt`, `sitemap.xml`, etc. all live at `https://aibin.tech/`.
+
+If deploying via GitHub Pages, you can instead point Pages at the `docs/` folder directly (Settings → Pages → source: `main` branch, `/docs`) without moving anything.
 
 ## SEO notes
 
